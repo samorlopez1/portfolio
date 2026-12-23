@@ -65,7 +65,7 @@ export const TrainTrekCaseStudy: React.FC = () => {
     return (
         <div style={{ backgroundColor: '#fff' }}>
             <CaseStudyHero
-                image="https://dl.dropboxusercontent.com/scl/fi/ds2cqvyov05jgy38x3vnq/Mockup-Vid-3.mp4?rlkey=5nr7xpiqja7br169y6c4pu4zc&st=f5flje9l&dl=0"
+                image="/videos/traintrek.mp4"
                 coverImage={trainTrekCover}
             />
 

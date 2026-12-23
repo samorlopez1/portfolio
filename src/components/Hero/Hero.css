@@ -15,6 +15,9 @@
     background-color: transparent;
     container-type: size;
     z-index: 0;
+    /* Scroll fade/scale is driven from JS each frame; keep the hero on its own
+       compositor layer so the glow text-shadows aren't re-rasterized while scrolling. */
+    will-change: transform, opacity;
 }
 
 .hero-header {
@@ -25,6 +28,25 @@
     align-items: flex-start;
     z-index: 1;
     position: relative;
+}
+
+/* Glow layer: an unsplit copy of the header text with transparent glyphs, so the
+   white text-shadow sits beneath the real (animated) text instead of over it. */
+.hero-header-glow {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--padding-m);
+    pointer-events: none;
+    user-select: none;
+}
+
+.hero-header-glow .hero-heading,
+.hero-header-glow .hero-subtitle {
+    color: transparent;
+    text-shadow: 0 0 8px #ffffff, 0 0 16px #ffffff, 0 0 24px rgba(255, 255, 255, 0.5), 0 0 32px #ffffff, 0 0 40px #ffffff;
 }
 
 .hero-heading {

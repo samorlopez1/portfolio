@@ -27,9 +27,10 @@ in  vec2 vUv;
 out vec4 fragColor;
 
 const float TILE = 16.0;  // fixed halftone grid size
-const vec3  INK_COLOR  = vec3(0.95, 0.95, 0.95); // #f2f2f2— solid ink, independent of video colour
+const vec3  INK_COLOR  = vec3(0.941, 0.941, 0.941); // #f0f0f0 — solid ink, independent of video colour
 const vec3  DARK_COLOR = vec3(0.850, 0.850, 0.850); // #a1a1a1 — target color for darkened ink
 const float RARITY     = 0.85; // scales down selection odds so fewer cells darken overall
+const float VIDEO_OFFSET_Y = 24.0; // shifts the video up by this many CSS px (dot grid stays fixed)
 
 // Cheap 2D hash -> pseudo-random 0..1, stable per grid cell.
 float hash21(vec2 p) {
@@ -46,7 +47,10 @@ vec4 halftone(vec2 screenPx, float tileSize) {
   vec2 idx        = floor(screenPx / tileSize);
   vec2 tileUv     = fract(screenPx / tileSize);
   vec2 centreUv   = (idx + 0.5) / (uResolution / tileSize);
+  centreUv.y     -= VIDEO_OFFSET_Y / uResolution.y;
   vec2 texUv      = (centreUv - 0.5) * uTexRatio + 0.5;
+  // Clamp so the offset never exposes a blank strip when the video exactly fits vertically.
+  texUv.y         = max(texUv.y, 0.0);
 
   if (texUv.x < 0.0 || texUv.x > 1.0 || texUv.y < 0.0 || texUv.y > 1.0)
     return vec4(uBgColor, 0.0);

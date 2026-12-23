@@ -47,6 +47,27 @@ function getMediaType(media: string | any): 'image' | 'video' | 'lottie' {
     return 'image';
 }
 
+// Height-to-width ratio of a media item, used to balance the masonry columns.
+function getAspectRatio(media: string | any): number {
+    if (media && typeof media === 'object') {
+        if (media.width && media.height) return media.height / media.width;
+        if (media.w && media.h) return media.h / media.w;
+    }
+    return 1.25;
+}
+
+// Place each item in the currently shortest column (Pinterest-style masonry).
+function distributeIntoColumns(items: GalleryItemData[], columnCount: number): GalleryItemData[][] {
+    const columns: GalleryItemData[][] = Array.from({ length: columnCount }, () => []);
+    const heights = new Array(columnCount).fill(0);
+    items.forEach((item) => {
+        const shortest = heights.indexOf(Math.min(...heights));
+        columns[shortest].push(item);
+        heights[shortest] += getAspectRatio(item.topImage);
+    });
+    return columns;
+}
+
 function renderMedia(media: string | any, alt: string, className: string, isTopImage: boolean = false) {
     const type = getMediaType(media);
 
@@ -96,6 +117,7 @@ function renderMedia(media: string | any, alt: string, className: string, isTopI
 // Memoized Gallery Item component with lazy-loaded bottom images
 interface GalleryItemProps {
     item: GalleryItemData;
+    order: number;
     hoveredId: number | null;
     onMouseEnter: (id: number) => void;
     onMouseLeave: () => void;
@@ -104,6 +126,7 @@ interface GalleryItemProps {
 
 function GalleryItem({
     item,
+    order,
     hoveredId,
     onMouseEnter,
     onMouseLeave,
@@ -143,6 +166,7 @@ function GalleryItem({
             ref={itemRef}
             key={item.id}
             className="gallery-item"
+            data-order={order}
             onMouseEnter={() => item.bottomImage !== 'NA' && onMouseEnter(item.id)}
             onMouseLeave={onMouseLeave}
             onClick={() => onImageClick(item.id)}
@@ -270,6 +294,18 @@ export function Gallery() {
     // Create a non-mutating reversed copy
     const reversedItems = [...galleryItems].reverse();
 
+    // Three staggered columns on desktop, a single column on smaller screens
+    const [columnCount, setColumnCount] = useState(() => (window.matchMedia('(max-width: 768px)').matches ? 1 : 3));
+
+    useEffect(() => {
+        const mql = window.matchMedia('(max-width: 768px)');
+        const onChange = () => setColumnCount(mql.matches ? 1 : 3);
+        mql.addEventListener('change', onChange);
+        return () => mql.removeEventListener('change', onChange);
+    }, []);
+
+    const columns = distributeIntoColumns(reversedItems, columnCount);
+
     const handleImageClick = (itemId: number) => {
         setLightboxId(itemId);
     };
@@ -277,11 +313,14 @@ export function Gallery() {
     // Simple staggered fade-in for each image wrapper on mount and caption
     const headingRef = useRef<HTMLHeadingElement>(null);
     const subtitleRef = useRef<HTMLParagraphElement>(null);
+    const lastColumnCountRef = useRef(columnCount);
 
     useLayoutEffect(() => {
         if (!galleryGridRef.current) return;
 
-        const items = galleryGridRef.current.querySelectorAll('.gallery-item');
+        // Animate in feed order (newest first), not column-by-column DOM order
+        const items = Array.from(galleryGridRef.current.querySelectorAll<HTMLElement>('.gallery-item'))
+            .sort((a, b) => Number(a.dataset.order) - Number(b.dataset.order));
         if (!items.length) return;
 
         const targets = [headingRef.current, subtitleRef.current, ...items].filter(Boolean);
@@ -295,6 +334,13 @@ export function Gallery() {
         });
     }, []);
 
+    // Items remount when the column count changes on resize; show them in place without re-running the fade-in
+    useLayoutEffect(() => {
+        if (lastColumnCountRef.current === columnCount || !galleryGridRef.current) return;
+        lastColumnCountRef.current = columnCount;
+        gsap.set(galleryGridRef.current.querySelectorAll('.gallery-item'), { opacity: 1, y: 0 });
+    }, [columnCount]);
+
     return (
         <div className="gallery-page-wrapper">
             <main className="gallery-container">
@@ -304,15 +350,20 @@ export function Gallery() {
                 </div>
 
                 <div className="gallery-grid" ref={galleryGridRef}>
-                    {reversedItems.map((item) => (
-                        <GalleryItem
-                            key={item.id}
-                            item={item}
-                            hoveredId={hoveredId}
-                            onMouseEnter={setHoveredId}
-                            onMouseLeave={() => setHoveredId(null)}
-                            onImageClick={handleImageClick}
-                        />
+                    {columns.map((column, columnIndex) => (
+                        <div className="gallery-column" key={columnIndex}>
+                            {column.map((item) => (
+                                <GalleryItem
+                                    key={item.id}
+                                    item={item}
+                                    order={reversedItems.indexOf(item)}
+                                    hoveredId={hoveredId}
+                                    onMouseEnter={setHoveredId}
+                                    onMouseLeave={() => setHoveredId(null)}
+                                    onImageClick={handleImageClick}
+                                />
+                            ))}
+                        </div>
                     ))}
                 </div>
             </main>

@@ -10,11 +10,19 @@ gsap.registerPlugin(SplitText);
 
 
 
+const HEADING_LINES = [
+    'Thrives in fast paced environments,',
+    'interested in AI, motion, and creative tools,',
+    'passionate for all things design.',
+];
+const SUBTITLE = 'PRODUCT DESIGNER | PREV. MERCURY, TIKTOK';
+
 function HeroComponent() {
     const heroRef = useRef<HTMLElement>(null);
     const headingRef = useRef<HTMLDivElement>(null);
     const subtitleRef = useRef<HTMLParagraphElement>(null);
     const nameRef = useRef<HTMLParagraphElement>(null);
+    const glowRef = useRef<HTMLDivElement>(null);
 
 
     // Animate hero text with gsap
@@ -67,7 +75,12 @@ function HeroComponent() {
             force3D: true,
         }, 0.7);
 
-
+        // Fade the glow layer in alongside the heading
+        tl.from(glowRef.current, {
+            opacity: 0,
+            duration: 1.8,
+            ease: 'power2.out',
+        }, 0.2);
 
         return () => {
             headingSplits.forEach((split) => split.revert());
@@ -120,13 +133,18 @@ function HeroComponent() {
     return (
         <section className="hero" id="home" ref={heroRef}>
             <div className="hero-header">
+                {/* Unsplit copy of the text that only draws the white glow, layered beneath the animated text */}
+                <div className="hero-header-glow" ref={glowRef} aria-hidden="true">
+                    <div className="hero-heading">
+                        {HEADING_LINES.map((line) => <p key={line}>{line}</p>)}
+                    </div>
+                    <p className="hero-subtitle">{SUBTITLE}</p>
+                </div>
                 <div className="hero-heading" ref={headingRef}>
-                    <p>Thrives in fast paced environments,</p>
-                    <p>interested in AI, motion, and creative tools,</p>
-                    <p>passionate for all things design.</p>
+                    {HEADING_LINES.map((line) => <p key={line}>{line}</p>)}
                 </div>
                 <p className="hero-subtitle" ref={subtitleRef}>
-                    PRODUCT DESIGNER | PREV. MERCURY, TIKTOK
+                    {SUBTITLE}
                 </p>
             </div>
             <div className="hero-name-wrapper">
